@@ -2,8 +2,5 @@
 Theming system
 New ymls: Retroarch, wakeonlan
 Add herdr, terminal-browser, agent-browser
-Hyprland scrolling
-Auto-update
-Switch from rust to rustup??
-Taildrive?
+Switch from rust to rustup
 Check opencode claude agent issue (https://github.com/anomalyco/opencode/issues/61072)
