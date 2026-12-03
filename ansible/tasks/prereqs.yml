@@ -1,26 +1,4 @@
 # Note, the order-of-operations is very intentional for the tasks in this file.
-- name: Read operating system release information
-  ansible.builtin.slurp:
-    src: /etc/os-release
-  register: os_release
-  when: is_arch
-
-- name: Detect CachyOS
-  ansible.builtin.set_fact:
-    is_cachyos: >-
-      {{ is_arch and
-         'ID=cachyos' in
-         (os_release.content | default('') | b64decode).splitlines() }}
-
-- name: Add CachyOS repositories
-  ansible.builtin.include_tasks:
-    file: misc/cachyos-repo.yml
-    apply:
-      become: true
-  when:
-    - is_arch
-    - not is_cachyos
-
 - name: Refresh apt package cache
   ansible.builtin.apt:
     update_cache: true
@@ -195,6 +173,12 @@
         - section: multilib
           option: Include
           value: /etc/pacman.d/mirrorlist
+        - section: cachyos
+          option: SigLevel
+          value: Optional TrustAll
+        - section: cachyos
+          option: Server
+          value: https://mirror.cachyos.org/repo/$arch/cachyos
         - section: omarchy
           option: SigLevel
           value: Optional TrustAll

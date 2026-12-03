@@ -118,7 +118,6 @@
       - org.cachyos.KernelManager
       - org.cachyos.scx-manager
       - tuned-gui
-      - limine-snapper-restore
       - avahi-discover
       - bssh
       - btop

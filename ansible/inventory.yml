@@ -2,7 +2,6 @@ all:
   hosts:
     chocobo:
       ansible_host: chocobo
-      ansible_become_exe: /usr/bin/sudo.ws
       is_headless: true
       is_hardened: true
     kabigon:
@@ -30,7 +29,6 @@ all:
     #   is_dev_env: true
     #   setup_grandorgue: true
     # ubuntu:
-    #   ansible_become_exe: /usr/bin/sudo.ws
     #   ansible_host: 192.168.122.176
     #   ansible_user: dominic
     #   is_managed_desktop: true
@@ -67,5 +65,3 @@ all:
     has_fingerprint_reader: false
     manage_gpu: true
     setup_grandorgue: false
-
-#TODO remove the stupid sudo.ws workaround once this merges: https://github.com/ansible/ansible/pull/86964
