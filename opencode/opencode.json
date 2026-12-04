@@ -9,10 +9,7 @@
       },
       "browse": {
         "type": "local",
-        "command": [
-          "/home/dominic/.local/bin/browse",
-          "mcp"
-        ],
+        "command": ["/home/dominic/.local/bin/browse", "mcp"],
         "environment": {
           "OPENCODE_BROWSER_RUNTIME": "auto-update"
         }

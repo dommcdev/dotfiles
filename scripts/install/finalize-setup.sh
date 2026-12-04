@@ -13,11 +13,33 @@ sign_in_google() {
     fi
 }
 
+login_sites() {
+    read -rp "Please sign in to ProtonPass, GitHub, and Claude. Done? [Y/n] "
+    if [[ "${REPLY,,}" =~ ^y$|^$ ]]; then
+        pause_and_continue
+    fi
+}
+
+login_claude() {
+    read -rp "Would you like to authenticate claude code? [Y/n] "
+    if [[ "${REPLY,,}" =~ ^y$|^$ ]]; then
+        claude auth login
+        pause_and_continue
+    fi
+}
 
 login_opencode() {
     read -rp "Would you like to authenticate opencode? [Y/n] "
     if [[ "${REPLY,,}" =~ ^y$|^$ ]]; then
         opencode auth login
+        pause_and_continue
+    fi
+}
+
+connect_browse() {
+    read -rp "Would you like to connect OpenCode browse to Chrome? [Y/n] "
+    if [[ "${REPLY,,}" =~ ^y$|^$ ]]; then
+        ~/.local/bin/browse install --agent opencode
         pause_and_continue
     fi
 }
@@ -41,11 +63,14 @@ enroll_fingerprints() {
 
 
 sign_in_google
+login_sites
+login_claude
 login_opencode
+connect_browse
 auth_github
 enroll_fingerprints
+# Syncthing
 # Set up chrome stuff - don't show cards/shortcuts, set wallpaper
 # Copy dotfiles env file
 # Setup google calender in noctalia
-# Syncthing
 # If on a new monitor, noctalia widgets/stuff will need to be redone

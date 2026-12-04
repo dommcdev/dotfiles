@@ -1,3 +1,10 @@
+# Binary only; the opencode MCP entry lives in opencode/opencode.json and pairing with
+# Chrome happens in finalize-setup.sh. browse updates itself after this.
+- name: Install browse
+  ansible.builtin.shell: curl -fsSL https://opencode.ai/browse/install | sh -s -- --no-setup
+  args:
+    creates: "{{ home }}/.local/bin/browse"
+
 - name: Install agent skills with Bun
   ansible.builtin.command:
     argv:
