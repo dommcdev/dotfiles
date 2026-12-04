@@ -3,3 +3,4 @@ Theming system
 New ymls: Retroarch, wakeonlan
 Add terminal-browser, agent-browser
 Migrate some stuff to linux homebrew casks
+Passwordless sudo for pkg managers
