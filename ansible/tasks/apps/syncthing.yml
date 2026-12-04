@@ -53,13 +53,17 @@
 #   Turn off all 4 discovery options (local, global, nat, relay)
 # Then click "Add remote device" and...
 #   Enter chocobo's ID string
-#   Select "Auto Accept" (UNLESS on a phone)
+#   Leave "Auto Accept" unchecked (it names folders by label/ID in ~)
 #   Change "Addresses" from dynamic to tcp://chocobo:22000
 # Then open chocobo's interface and...
 #   Click accept (keep addresses as dynamic)
 #   Select the folders you wish to share
+# Back on the spoke, click "Add" on each folder prompt and set Folder Path:
+#   Vault     -> ~/Vault
+#   Downloads -> ~/Downloads
+#   Eden      -> ~/.local/share/eden/nand/user/save
 #
 # Adding folders
 # Open chocobo's interface, and...
 #   Click "Add folder" and pick the local path
-#   Share with every device; They will auto-accept.
+#   Share with every device, then accept on each spoke with the desired path.
