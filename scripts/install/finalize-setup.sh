@@ -72,5 +72,6 @@ enroll_fingerprints
 # Syncthing
 # Set up chrome stuff - don't show cards/shortcuts, set wallpaper
 # Copy dotfiles env file
-# Setup google calender in noctalia
+# Setup google calender in noctalia, sync greeter
+# OpenCode remote envs
 # If on a new monitor, noctalia widgets/stuff will need to be redone

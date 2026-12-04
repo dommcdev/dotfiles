@@ -43,6 +43,22 @@
         - downgrade
         - reflector
 
+- name: Allow hidraw access for DualShock 4 (needed for gyro/motion)
+  ansible.builtin.copy:
+    dest: /etc/udev/rules.d/70-dualshock4.rules
+    content: |
+      KERNEL=="hidraw*", ATTRS{idVendor}=="054c", ATTRS{idProduct}=="09cc", MODE="0660", TAG+="uaccess"
+      KERNEL=="hidraw*", KERNELS=="*054C:09CC*", MODE="0660", TAG+="uaccess"
+    mode: "0644"
+  become: true
+  when: not is_headless
+  register: ds4_udev
+
+- name: Reload udev rules
+  ansible.builtin.command: udevadm control --reload-rules
+  become: true
+  when: ds4_udev is changed
+
 - name: Configure Cockpit
   when: is_headless
   become: true
