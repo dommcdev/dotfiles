@@ -82,6 +82,8 @@
     XDG_CACHE_HOME: "{{ home }}/.cache"
     XDG_STATE_HOME: "{{ home }}/.local/state"
     CARGO_HOME: "{{home }}/.local/share/cargo"
+    RUSTUP_HOME: "{{ home }}/.local/share/rustup"
+    HOMEBREW_CASK_OPTS: "--appimagedir={{ home }}/.local/share/appimages"
 
   tasks:
     # Clone dotfiles, grab essential deps, package managers, etc
@@ -114,8 +116,8 @@
     - name: Development environment
       ansible.builtin.include_tasks: tasks/dev.yml
       when: is_dev_env
-    - name: Opencode
-      ansible.builtin.import_tasks: tasks/apps/opencode.yml
+    - name: AI agents
+      ansible.builtin.import_tasks: tasks/apps/ai-agents.yml
     - name: Agent skills
       ansible.builtin.import_tasks: tasks/apps/agents.yml
     - name: Misc

@@ -6,6 +6,8 @@ export ZDOTDIR="$HOME/.config/zsh"
 export ANDROID_HOME="$HOME/programs/Android/Sdk"
 export GOPATH="$HOME/.local/share/go"
 export CARGO_HOME="$HOME/.local/share/cargo"
+export RUSTUP_HOME="$HOME/.local/share/rustup"
+export HOMEBREW_CASK_OPTS="--appimagedir=$HOME/.local/share/appimages"
 
 #Bunfig does not currently work fully, so set this as a temp workaround.
 #See https://github.com/oven-sh/bun/issues/4553
@@ -34,6 +36,11 @@ path=(
     "$CARGO_HOME/bin"
     "${path[@]}"
 )
+
+# Brew's rustup is keg-only
+for rustup_bin in /home/linuxbrew/.linuxbrew/opt/rustup/bin /opt/homebrew/opt/rustup/bin; do
+    [[ -d "$rustup_bin" ]] && path=("$rustup_bin" "${path[@]}")
+done
 
 
 [[ -f "$HOME/.config/zsh/.zshenv.local" ]] && source "$HOME/.config/zsh/.zshenv.local"

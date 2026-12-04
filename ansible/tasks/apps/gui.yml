@@ -1,3 +1,8 @@
+# Arch packages missing elsewhere:
+# - Ubuntu: decibels, papers, showtime, resources, bluetui, wiremix
+# - Fedora: resources, bluetui, wiremix
+# - macOS: everything except onlyoffice and discord (casks below); feishin has no cask
+# discord and feishin come from Flathub on Ubuntu/Fedora; obsidian too
 - name: Install native GUI packages
   vars:
     pkgs:
@@ -16,6 +21,8 @@
         - bluetui
         - wiremix
         - obsidian
+        - discord
+        - feishin
       Debian:
         - audacity
         - loupe
@@ -51,8 +58,12 @@
       Archlinux: []
       Debian:
         - md.obsidian.Obsidian
+        - com.discordapp.Discord
+        - org.jeffvli.feishin
       RedHat:
         - md.obsidian.Obsidian
+        - com.discordapp.Discord
+        - org.jeffvli.feishin
   community.general.flatpak:
     name: "{{ common_pkgs + pkgs[ansible_facts['os_family']] }}"
     remote: flathub
@@ -63,9 +74,11 @@
     - is_linux
     - ansible_facts['os_family'] in pkgs
 
-- name: Install OnlyOffice on macOS
+- name: Install GUI casks on macOS
   community.general.homebrew_cask:
-    name: onlyoffice
+    name:
+      - onlyoffice
+      - discord
     state: present
     update_homebrew: false
   when: is_macos

@@ -1,6 +1,5 @@
 # To-do
 Theming system
 New ymls: Retroarch, wakeonlan
-Add herdr, terminal-browser, agent-browser
-Switch from rust to rustup
-Check opencode claude agent issue (https://github.com/anomalyco/opencode/issues/61072)
+Add terminal-browser, agent-browser
+Migrate some stuff to linux homebrew casks

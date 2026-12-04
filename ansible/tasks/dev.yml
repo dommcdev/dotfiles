@@ -10,8 +10,9 @@
       - github-cli
       - nodejs
       - npm
-      - rust
+      - rustup
       - typst
+      - lilypond
     state: present
   become: true
   when: is_arch
@@ -27,10 +28,25 @@
       - node
       - uv
       - gh
-      - rust
+      - rustup
+      - lilypond
     state: present
     update_homebrew: false
   when: is_ubuntu or is_fedora or is_macos
+
+# Brew's rustup is keg-only, so call it by its full path there
+- name: Install stable Rust toolchain with rustup
+  ansible.builtin.shell: |
+    if command -v brew >/dev/null && brew list rustup >/dev/null 2>&1; then
+      rustup="$(brew --prefix rustup)/bin/rustup"
+    else
+      rustup=rustup
+    fi
+    "$rustup" default stable
+  environment:
+    PATH: "/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:{{ ansible_facts['env']['PATH'] }}"
+    RUSTUP_HOME: "{{ home }}/.local/share/rustup"
+  changed_when: false
 
 - name: Ensure dev directories exist
   ansible.builtin.file:

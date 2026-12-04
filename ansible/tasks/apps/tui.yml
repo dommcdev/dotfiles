@@ -6,6 +6,7 @@
         - beets
         - btop
         - fastfetch
+        - herdr
         - libqalculate
         - starship
         - tmux
@@ -21,6 +22,7 @@
       - beets
       - btop
       - fastfetch
+      - herdr
       - starship
       - yazi
     macos_brew_pkgs:
@@ -28,6 +30,7 @@
       - beets
       - btop
       - fastfetch
+      - herdr
       - libqalculate
       - starship
       - tmux
@@ -98,6 +101,7 @@
         - "{{ home }}/.config/qalculate"
         - "{{ home }}/.config/cava"
         - "{{ home }}/.config/fastfetch"
+        - "{{ home }}/.config/herdr"
         - "{{ home }}/.config/tmux"
         - "{{ home }}/.config/yazi"
 
@@ -138,6 +142,13 @@
       loop:
         - config.jsonc
         - full.jsonc
+
+    - name: Link herdr config (FILE)
+      ansible.builtin.file:
+        src: "{{ root }}/tui/herdr/config.toml"
+        dest: "{{ home }}/.config/herdr/config.toml"
+        state: link
+        force: true
 
     - name: Link qalculate config (FILE)
       ansible.builtin.file:
