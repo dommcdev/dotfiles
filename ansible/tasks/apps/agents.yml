@@ -1,3 +1,58 @@
+- name: Configure opencode
+  block:
+    - name: Create config directory
+      ansible.builtin.file:
+        path: "{{ home }}/.config/opencode"
+        state: directory
+        mode: "0755"
+
+    - name: Link config files
+      ansible.builtin.file:
+        src: "{{ root }}/opencode/{{ item }}"
+        dest: "{{ home }}/.config/opencode/{{ item }}"
+        state: link
+        force: true
+      loop:
+        - opencode.json
+        - cli.json
+
+- name: Install opencode with Bun
+  ansible.builtin.command: bun add -g --trust @opencode/cli
+  changed_when: false
+
+- name: Install Claude Code from CachyOS repo
+  ansible.builtin.package:
+    name: cachyos/claude-code
+    state: present
+  become: true
+  when: is_arch
+
+- name: Install AI desktop apps
+  ansible.builtin.package:
+    name:
+      - opencode-desktop
+      - cachyos/antigravity
+    state: present
+  become: true
+  when: is_arch and (not is_headless)
+
+- name: Install Claude Code with Homebrew
+  community.general.homebrew_cask:
+    name: claude-code
+    state: present
+    update_homebrew: false
+  when: is_ubuntu or is_fedora or is_macos
+
+# Linux casks install AppImages (location set by HOMEBREW_CASK_OPTS)
+- name: Install AI desktop apps with Homebrew
+  community.general.homebrew_cask:
+    name:
+      - opencode-desktop
+      - antigravity
+    state: present
+    update_homebrew: false
+  when: (is_ubuntu or is_fedora or is_macos) and (not is_headless)
+
 # Binary only; the opencode MCP entry lives in opencode/opencode.json and pairing with
 # Chrome happens in finalize-setup.sh. browse updates itself after this.
 - name: Install browse

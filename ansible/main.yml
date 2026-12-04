@@ -117,8 +117,6 @@
       ansible.builtin.include_tasks: tasks/dev.yml
       when: is_dev_env
     - name: AI agents
-      ansible.builtin.import_tasks: tasks/apps/ai-agents.yml
-    - name: Agent skills
       ansible.builtin.import_tasks: tasks/apps/agents.yml
     - name: Misc
       ansible.builtin.import_tasks: tasks/misc.yml
