@@ -204,6 +204,7 @@
           - ansible
           - ansible-lint
           - yamllint
+          - sshpass # Needed to bootstrap new machines with password auth
         state: present
       become: true
       when: is_arch

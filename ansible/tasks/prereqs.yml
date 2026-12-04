@@ -5,6 +5,23 @@
   become: true
   when: is_ubuntu
 
+# A signed db from an unknown key fails even with `Optional TrustAll`
+- name: Import and locally sign third-party repository keys
+  ansible.builtin.shell: |
+    pacman-key --list-keys {{ item.key }} >/dev/null 2>&1 && exit 0
+    pacman-key --recv-keys {{ item.key }} --keyserver {{ item.keyserver }}
+    pacman-key --lsign-key {{ item.key }}
+    echo KEY_IMPORTED
+  become: true
+  when: is_arch
+  register: pacman_key_import
+  changed_when: "'KEY_IMPORTED' in pacman_key_import.stdout"
+  loop:
+    - key: 882DCFE48E2051D48E2562ABF3B607488DB35A47 # CachyOS
+      keyserver: hkps://keyserver.ubuntu.com
+    - key: 40DFB630FF42BCFFB047046CF0134EE680CAC571 # Omarchy
+      keyserver: hkps://keys.openpgp.org
+
 - name: Refresh pacman package databases
   community.general.pacman:
     update_cache: true
