@@ -9,6 +9,7 @@
         - hyprland
         - hyprland-qt-support
         - hyprpicker
+        - hyprland-preview-share-picker
         - qt5-wayland
         - qt6-wayland
       RedHat:
@@ -56,6 +57,14 @@
         - hyprland.lua
         - keybindings.lua
         - colors.lua
+
+    - name: Link XDPH config (uses hyprland-preview-share-picker)
+      ansible.builtin.file:
+        src: "{{ root }}/hyprland/xdph.conf"
+        dest: "{{ home }}/.config/hypr/xdph.conf"
+        state: link
+        force: true
+      when: is_arch
 
     - name: Link UWSM configs
       ansible.builtin.file:
