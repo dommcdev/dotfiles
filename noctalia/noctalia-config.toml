@@ -226,6 +226,7 @@ widget_order = [
         show_keyboard_layout = true
         show_login_button = false
         show_media = false
+        show_media_controls = true
         show_password_reveal = false
         show_session_buttons = false
         show_unlock_hint = false

@@ -77,8 +77,10 @@ x-scheme-handler/t3code=com.t3tools.T3Code.desktop
 audio/x-opus+ogg=org.gnome.Decibels.desktop
 application/json=nvim.desktop
 x-scheme-handler/antigravity=antigravity.desktop
+x-scheme-handler/spawn=spawn-desktop-appimage.desktop
 
 [Added Associations]
 audio/x-opus+ogg=org.gnome.Decibels.desktop;
 application/json=nvim.desktop;
 x-scheme-handler/antigravity=antigravity.desktop;
+x-scheme-handler/spawn=spawn-desktop-appimage.desktop;

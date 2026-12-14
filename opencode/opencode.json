@@ -1,5 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "plugins": ["/home/dominic/dev/projects/opencode-agy"],
   "formatter": true,
   "mcp": {
     "servers": {
