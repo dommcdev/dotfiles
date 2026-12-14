@@ -16,13 +16,10 @@
         - opencode.json
         - cli.json
 
-- name: Install opencode with Bun
-  ansible.builtin.command: bun add -g --trust @opencode/cli
-  changed_when: false
-
-- name: Install AI CLIs from CachyOS repo
+- name: Install AI CLIs from Arch/CachyOS repos
   ansible.builtin.package:
     name:
+      - opencode
       - cachyos/claude-code
       - cachyos/antigravity-cli
     state: present
@@ -43,6 +40,13 @@
     name:
       - claude-code
       - antigravity-cli
+    state: present
+    update_homebrew: false
+  when: is_ubuntu or is_fedora or is_macos
+
+- name: Install opencode with Homebrew
+  community.general.homebrew:
+    name: opencode
     state: present
     update_homebrew: false
   when: is_ubuntu or is_fedora or is_macos
