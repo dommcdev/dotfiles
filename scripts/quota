@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Show Antigravity / Claude / Codex quota (5h + weekly) with reset-progress bars.
+
+Only uses each vendor's official CLI:
+  agy usage --json
+  claude -p /usage
+  codex app-server  ->  account/rateLimits/read
+"""
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+SESSION = timedelta(hours=5)
+WEEK = timedelta(days=7)
+BAR = 30
+
+TTY = sys.stdout.isatty()
+
+
+def c(code, s):
+    return f"\033[{code}m{s}\033[0m" if TTY else s
+
+
+def now():
+    return datetime.now(timezone.utc)
+
+
+def row(label, used, window, reset):
+    """used: 0-100 or None, window: timedelta, reset: aware datetime or None."""
+    return {"label": label, "used": used, "window": window, "reset": reset}
+
+
+# --- providers ---------------------------------------------------------------
+
+def agy():
+    out = subprocess.run(["agy", "usage", "--json"], capture_output=True, text=True, timeout=60)
+    if out.returncode != 0:
+        raise RuntimeError((out.stderr or out.stdout).strip().splitlines()[-1:] or "agy failed")
+    data = json.loads(out.stdout)
+    rows = []
+    for group in data["command"]["data"]["groups"]:
+        name = re.sub(r"\s+models$", "", group.get("name", ""), flags=re.I)
+        name = {"Claude and GPT": "Claude/GPT"}.get(name, name)
+        for b in group.get("buckets", []):
+            frac = b.get("remaining_fraction")
+            if frac is None:
+                continue
+            window = SESSION if b.get("window") == "5h" else WEEK
+            reset = None
+            if b.get("reset_time"):
+                reset = datetime.fromisoformat(b["reset_time"].replace("Z", "+00:00"))
+                if reset.timestamp() <= 0:
+                    reset = None
+            kind = "5h" if window == SESSION else "Week"
+            rows.append(row(f"{name} {kind}", (1 - frac) * 100, window, reset))
+    groups = list(dict.fromkeys(r["label"].rsplit(" ", 1)[0] for r in rows))
+    rows.sort(key=lambda r: (groups.index(r["label"].rsplit(" ", 1)[0]), r["window"]))
+    return rows
+
+
+def parse_claude_reset(text):
+    m = re.search(
+        r"resets\s+(?:(?P<mon>[A-Z][a-z]{2})\s+(?P<day>\d{1,2}),?\s+)?"
+        r"(?P<h>\d{1,2})(?::(?P<m>\d{2}))?\s*(?P<ap>am|pm)"
+        r"(?:\s*\((?P<tz>[^)]+)\))?",
+        text,
+        re.I,
+    )
+    if not m:
+        return None
+    tz = ZoneInfo(m["tz"]) if m["tz"] else datetime.now().astimezone().tzinfo
+    local = datetime.now(tz)
+    hour = int(m["h"]) % 12 + (12 if m["ap"].lower() == "pm" else 0)
+    minute = int(m["m"] or 0)
+    if m["mon"]:
+        month = datetime.strptime(m["mon"], "%b").month
+        reset = local.replace(month=month, day=int(m["day"]), hour=hour, minute=minute, second=0, microsecond=0)
+        if reset < local - timedelta(days=1):  # e.g. Jan reset seen in Dec
+            reset = reset.replace(year=reset.year + 1)
+    else:
+        reset = local.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if reset < local:
+            reset += timedelta(days=1)
+    return reset
+
+
+def claude():
+    out = subprocess.run(["claude", "-p", "/usage"], capture_output=True, text=True, timeout=60)
+    if out.returncode != 0:
+        raise RuntimeError((out.stderr or out.stdout).strip()[:200] or "claude failed")
+    rows = []
+    for line in out.stdout.splitlines():
+        m = re.match(r"\s*Current (session|week)[^:]*:\s*(\d+(?:\.\d+)?)% used", line)
+        if not m or ("week" == m[1] and "all models" not in line):
+            continue
+        window = SESSION if m[1] == "session" else WEEK
+        rows.append(row("5h" if window == SESSION else "Week", float(m[2]), window, parse_claude_reset(line)))
+    if not rows:
+        raise RuntimeError(out.stdout.strip()[:200] or "no usage in claude output")
+    return rows
+
+
+def codex():
+    proc = subprocess.Popen(
+        ["codex", "-s", "read-only", "-a", "on-request", "app-server"],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+    )
+    timer = threading.Timer(30, proc.kill)
+    timer.start()
+    try:
+        def send(msg):
+            proc.stdin.write(json.dumps(msg) + "\n")
+            proc.stdin.flush()
+
+        def wait(rid):
+            for line in proc.stdout:
+                try:
+                    msg = json.loads(line)
+                except ValueError:
+                    continue
+                if msg.get("id") == rid:
+                    return msg
+            raise RuntimeError("codex app-server exited or timed out")
+
+        send({"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "quota", "version": "1"}}})
+        wait(1)
+        send({"method": "initialized", "params": {}})
+        send({"id": 2, "method": "account/rateLimits/read", "params": {}})
+        msg = wait(2)
+    finally:
+        timer.cancel()
+        proc.kill()
+    if "error" in msg:
+        err = msg["error"].get("message", "")
+        if "token_expired" in err or "401" in err:
+            err = "auth token expired (run any codex session or `codex login`)"
+        raise RuntimeError(err[:200])
+    res = msg.get("result", {})
+    snap = (res.get("rateLimitsByLimitId") or {}).get("codex") or res.get("rateLimits") or {}
+    rows = []
+    for key, fallback in (("primary", SESSION), ("secondary", WEEK)):
+        w = snap.get(key)
+        if not w or w.get("usedPercent") is None:
+            continue
+        mins = w.get("windowDurationMins")
+        window = timedelta(minutes=mins) if mins else fallback
+        reset = datetime.fromtimestamp(w["resetsAt"], timezone.utc) if w.get("resetsAt") else None
+        label = "5h" if window <= SESSION else "Week" if window <= WEEK else "Month"
+        rows.append(row(label, float(w["usedPercent"]), window, reset))
+    if not rows:
+        raise RuntimeError("no rate limits returned (API key login?)")
+    return rows
+
+
+PROVIDERS = [("Antigravity", "agy", agy), ("Claude", "claude", claude), ("Codex", "codex", codex)]
+
+
+# --- rendering ---------------------------------------------------------------
+
+def fmt_dur(td):
+    mins = int(td.total_seconds() // 60)
+    d, rem = divmod(mins, 1440)
+    h, m = divmod(rem, 60)
+    if d:
+        return f"{d}d {h}h"
+    if h:
+        return f"{h}h {m}m" if m else f"{h}h"
+    return f"{m}m"
+
+
+def fmt_reset(reset, window):
+    local = reset.astimezone()
+    t = local.strftime("%-I:%M %p")
+    if window > timedelta(days=1) or local.date() != datetime.now().date():
+        t = local.strftime("%a ") + t
+    return f"resets {t} (in {fmt_dur(reset - now())})"
+
+
+def fmt_now(elapsed, window):
+    if window > timedelta(days=1):
+        days = window.days
+        return f"day {min(days, int(elapsed.total_seconds() // 86400) + 1)} of {days}"
+    return f"{fmt_dur(elapsed)} of {fmt_dur(window)}"
+
+
+def bar(used, elapsed_frac, color):
+    filled = round(used / 100 * BAR)
+    marker = None if elapsed_frac is None else min(BAR - 1, int(elapsed_frac * BAR))
+    out = []
+    for i in range(BAR):
+        if i == marker:
+            out.append(c("1;97", "┃"))
+        elif i < filled:
+            out.append(c(color, "━"))
+        else:
+            out.append(c("90", "━"))
+    return "".join(out)
+
+
+def render(name, result):
+    print(c("1", name))
+    if isinstance(result, Exception):
+        print("  " + c("31", f"unavailable: {result}"))
+        return
+    width = max(len(r["label"]) for r in result)
+    for r in result:
+        session = r["window"] <= SESSION
+        color = "33" if session else "34"
+        elapsed = elapsed_frac = None
+        if r["reset"]:
+            elapsed = max(timedelta(0), r["window"] - (r["reset"] - now()))
+            elapsed_frac = min(1.0, elapsed / r["window"])
+        used = max(0.0, min(100.0, r["used"]))
+        pct = f"{used:3.0f}%"
+        if elapsed_frac is not None and used / 100 > elapsed_frac + 0.05:
+            pct = c("31", pct)  # ahead of pace
+        reset = fmt_reset(r["reset"], r["window"]) if r["reset"] else c("90", "not started")
+        when = fmt_now(elapsed, r["window"]) if elapsed is not None else ""
+        print(f"  {r['label']:<{width}}  {bar(used, elapsed_frac, color)} {pct}   {c('90', f'{when:<12}')}  {reset}")
+
+
+def main():
+    want = set(a.lower() for a in sys.argv[1:])
+    if want & {"-h", "--help"}:
+        print("usage: quota [agy|claude|codex ...]")
+        return
+    chosen = [p for p in PROVIDERS if (not want or p[1] in want) and shutil.which(p[1])]
+    with ThreadPoolExecutor(len(chosen) or 1) as pool:
+        futures = [(name, pool.submit(fn)) for name, _, fn in chosen]
+        for i, (name, fut) in enumerate(futures):
+            try:
+                result = fut.result()
+            except Exception as e:  # noqa: BLE001
+                result = e
+            if i:
+                print()
+            render(name, result)
+
+
+if __name__ == "__main__":
+    main()
