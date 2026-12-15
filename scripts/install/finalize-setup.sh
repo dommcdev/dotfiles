@@ -66,6 +66,7 @@ sign_in_google
 login_sites
 login_claude
 login_opencode
+#TODO login agy
 connect_browse
 auth_github
 enroll_fingerprints
@@ -75,3 +76,4 @@ enroll_fingerprints
 # Setup google calender in noctalia, sync greeter
 # OpenCode remote envs
 # If on a new monitor, noctalia widgets/stuff will need to be redone
+# Wrangler
