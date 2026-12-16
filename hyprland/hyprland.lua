@@ -236,7 +236,7 @@ hl.window_rule({
   size = { "monitor_w*0.7", "monitor_h*0.6" },
 })
 
--- Float wlctl, bluetui, wiremix, btop, sushi, settings, and calculator
+-- Float wlctl, bluetui, wiremix, btop, file previews, settings, and calculator
 hl.window_rule({
   match = { class = "com.dominic.wlctl" },
   float = true,
@@ -292,14 +292,19 @@ hl.window_rule({
   dim_around = true,
 })
 hl.window_rule({ match = { class = "com.dominic.screensaver" }, float = true, fullscreen = true, stay_focused = true })
-hl.window_rule({
-  match = { class = "^(org.gnome.NautilusPreviewer)$" },
-  float = true,
-  center = true,
-  size = { "monitor_w*0.8", "monitor_h*0.9" },
-  stay_focused = true,
-  dim_around = true,
-})
+for _, preview in ipairs({
+  { class = "^(org.gnome.NautilusPreviewer)$" },
+  { initial_title = "^Sashimi$" },
+}) do
+  hl.window_rule({
+    match = preview,
+    float = true,
+    center = true,
+    size = { "monitor_w*0.8", "monitor_h*0.9" },
+    stay_focused = true,
+    dim_around = true,
+  })
+end
 
 -- GrandOrgue
 hl.window_rule({

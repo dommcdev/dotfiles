@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import textwrap
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -39,7 +40,7 @@ def row(label, used, window, reset):
 
 # --- providers ---------------------------------------------------------------
 
-def agy():
+def agy(show_claude_gpt=False):
     out = subprocess.run(["agy", "usage", "--json"], capture_output=True, text=True, timeout=60)
     if out.returncode != 0:
         raise RuntimeError((out.stderr or out.stdout).strip().splitlines()[-1:] or "agy failed")
@@ -48,6 +49,8 @@ def agy():
     for group in data["command"]["data"]["groups"]:
         name = re.sub(r"\s+models$", "", group.get("name", ""), flags=re.I)
         name = {"Claude and GPT": "Claude/GPT"}.get(name, name)
+        if name == "Claude/GPT" and not show_claude_gpt:
+            continue
         for b in group.get("buckets", []):
             frac = b.get("remaining_fraction")
             if frac is None:
@@ -190,11 +193,11 @@ def fmt_now(elapsed, window):
     return f"{fmt_dur(elapsed)} of {fmt_dur(window)}"
 
 
-def bar(used, elapsed_frac, color):
-    filled = round(used / 100 * BAR)
-    marker = None if elapsed_frac is None else min(BAR - 1, int(elapsed_frac * BAR))
+def bar(used, elapsed_frac, color, size):
+    filled = round(used / 100 * size)
+    marker = None if elapsed_frac is None else min(size - 1, int(elapsed_frac * size))
     out = []
-    for i in range(BAR):
+    for i in range(size):
         if i == marker:
             out.append(c("1;97", "┃"))
         elif i < filled:
@@ -205,12 +208,30 @@ def bar(used, elapsed_frac, color):
 
 
 def render(name, result):
-    print(c("1", name))
+    cols = shutil.get_terminal_size().columns
+    print(c("1", name), end="\n\n")
     if isinstance(result, Exception):
-        print("  " + c("31", f"unavailable: {result}"))
+        message = textwrap.fill(f"unavailable: {result}", cols, initial_indent="  ", subsequent_indent="  ")
+        print(c("31", message))
         return
-    width = max(len(r["label"]) for r in result)
-    for r in result:
+    if not result:
+        print("  No matching quotas")
+        return
+    width = max(15, max(len(r["label"]) for r in result))
+    # Reserve space for indentation, label, gaps and percentage.
+    bar_start = 2 + width + 3
+    available = cols - bar_start - 6
+    detail_width = 13 + 4 + 32  # elapsed, gap, reset
+    inline = available >= 16 + 4 + detail_width
+    stacked = available < 8
+    if inline:
+        available -= 4 + detail_width
+    elif stacked:
+        available = cols - 4 - 6
+    size = max(1, min(BAR, available))
+    for i, r in enumerate(result):
+        if i:
+            print()
         session = r["window"] <= SESSION
         color = "33" if session else "34"
         elapsed = elapsed_frac = None
@@ -221,19 +242,42 @@ def render(name, result):
         pct = f"{used:3.0f}%"
         if elapsed_frac is not None and used / 100 > elapsed_frac + 0.05:
             pct = c("31", pct)  # ahead of pace
-        reset = fmt_reset(r["reset"], r["window"]) if r["reset"] else c("90", "not started")
+        reset = fmt_reset(r["reset"], r["window"]) if r["reset"] else "not started"
         when = fmt_now(elapsed, r["window"]) if elapsed is not None else ""
-        print(f"  {r['label']:<{width}}  {bar(used, elapsed_frac, color)} {pct}   {c('90', f'{when:<12}')}  {reset}")
+        label = f"  {r['label']:<{width}}   "
+        if stacked:
+            print(textwrap.indent(textwrap.fill(r["label"], max(1, cols - 2)), "  "))
+            label = "    "
+        meter = bar(used, elapsed_frac, color, size)
+        usage = f"{label}{meter}  {pct}"
+        if not when:
+            reset = c("90", reset)
+        details = c("90", f"{when:<13}") + "    " + reset if when else reset
+        if inline:
+            print(f"{usage}    {details}")
+        elif cols >= 4 + detail_width:
+            print(usage)
+            indent = bar_start if cols >= bar_start + detail_width else 4
+            print(" " * indent + details)
+        else:
+            print(usage)
+            if when:
+                print("    " + c("90", when))
+            print(textwrap.fill(reset, cols, initial_indent="    ", subsequent_indent="    "))
 
 
 def main():
     want = set(a.lower() for a in sys.argv[1:])
     if want & {"-h", "--help"}:
-        print("usage: quota [agy|claude|codex ...]")
+        print("usage: quota [--agy] [agy|claude|codex ...]")
+        print("  --agy  Include Antigravity's Claude/GPT quotas")
         return
+    show_claude_gpt = "--agy" in want
+    want.discard("--agy")
     chosen = [p for p in PROVIDERS if (not want or p[1] in want) and shutil.which(p[1])]
     with ThreadPoolExecutor(len(chosen) or 1) as pool:
-        futures = [(name, pool.submit(fn)) for name, _, fn in chosen]
+        futures = [(name, pool.submit(fn, show_claude_gpt) if key == "agy" else pool.submit(fn))
+                   for name, key, fn in chosen]
         for i, (name, fut) in enumerate(futures):
             try:
                 result = fut.result()
