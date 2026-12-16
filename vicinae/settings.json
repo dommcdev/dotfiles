@@ -46,6 +46,19 @@
       "clipboard:history"
    ],
    "providers": {
+      "ai": {
+         "preferences": {
+            "providers": {
+               "opencode": {
+                  "type": "opencode",
+                  "fields": {}
+               }
+            },
+            "defaultModel": "opencode:claude-agent/opus",
+            "instructions": "",
+            "enableTools": true
+         }
+      },
       "applications": {
          "preferences": {
             "launchPrefix": " ",
