@@ -70,6 +70,7 @@ PS1="%{%F{green}%}%n@%m %{%F{yellow}%}%2~ %{%F{reset}%}%% "
 
 alias bungl='bun list -g --depth=0'
 alias ped="uv run ~/dev/dotfiles/scripts/fake-pedals.py"
+alias pist="uv run ~/dev/dotfiles/scripts/piston-toggle.py"
 alias ts='tailscale'
 alias calc='qalc'
 alias bc='bc -l'

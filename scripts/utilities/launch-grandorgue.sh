@@ -7,6 +7,13 @@ if flatpak ps | grep -q "net.sourceforge.GrandOrgue"; then
     flatpak kill net.sourceforge.GrandOrgue
     while flatpak ps | grep -q "net.sourceforge.GrandOrgue"; do sleep 0.2; done
 fi
+
+# Top Keystation key toggles General 1/2 (needs its virtual MIDI port up before GO starts)
+if ! pgrep -f piston-toggle.py >/dev/null; then
+    uv run ~/dev/dotfiles/scripts/piston-toggle.py >/dev/null 2>&1 &
+    sleep 1
+fi
+
 flatpak run --env=PIPEWIRE_LATENCY="128/48000" net.sourceforge.GrandOrgue -c ~/Vault/GrandOrgue/GrandOrgueConfig &
 #PIPEWIRE_LATENCY="128/48000" GrandOrgue -c ~/.config/GrandOrgueConfig &
 
