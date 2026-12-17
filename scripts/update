@@ -14,17 +14,6 @@ print_info() {
   echo -e "${YELLOW}$1${NC}"
 }
 
-# Validate sudo upfront and keep it alive
-if sudo -v; then
-  # Keep sudo alive in background
-  while true; do sudo -n true; sleep 50; kill -0 "$$" || exit; done 2>/dev/null &
-  SUDO_PID=$!
-  trap "kill $SUDO_PID 2>/dev/null" EXIT
-else
-  echo "Failed to obtain sudo credentials"
-  exit 1
-fi
-
 # pacman (Arch)
 if command -v pacman &>/dev/null; then
   print_section "Updating pacman packages"
@@ -62,9 +51,9 @@ fi
 # flatpak
 if command -v flatpak &>/dev/null; then
   print_section "Updating Flatpak packages"
-  sudo flatpak update -y
+  sudo flatpak update --system -y
+  flatpak update --user -y
 fi
-
 
 # bun global packages
 if command -v bun &>/dev/null; then

@@ -73,3 +73,48 @@
         name: cockpit.socket
         enabled: true
         state: started
+
+- name: Automatic desktop updates
+  when: is_linux and is_managed_desktop
+  block:
+    - name: Create user systemd directory
+      ansible.builtin.file:
+        path: "{{ home }}/.config/systemd/user"
+        state: directory
+        mode: "0755"
+
+    - name: Install desktop update service
+      ansible.builtin.copy:
+        dest: "{{ home }}/.config/systemd/user/dotfiles-update.service"
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Update desktop packages
+
+          [Service]
+          Type=oneshot
+          ExecStart={{ root }}/scripts/update
+
+    - name: Schedule desktop updates at 3 AM
+      ansible.builtin.copy:
+        dest: "{{ home }}/.config/systemd/user/dotfiles-update.timer"
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Update desktop packages daily at 3 AM
+
+          [Timer]
+          OnCalendar=*-*-* 03:00:00
+          Persistent=true
+
+          [Install]
+          WantedBy=timers.target
+      register: update_timer
+
+    - name: Enable desktop update timer
+      ansible.builtin.systemd_service:
+        name: dotfiles-update.timer
+        scope: user
+        daemon_reload: true
+        enabled: true
+        state: "{{ 'restarted' if update_timer.changed else 'started' }}"

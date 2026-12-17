@@ -1,3 +1,44 @@
+# PipeWire's JACK client falls back to RTKit via the Flatpak portal.
+- name: Install RTKit for GrandOrgue
+  ansible.builtin.package:
+    name: rtkit
+    state: present
+  become: true
+  when: is_linux
+
+# Log out and back in to inherit the realtime group's limits in Flatpak.
+- name: Enable direct realtime scheduling for GrandOrgue
+  when: is_arch or is_fedora or is_ubuntu
+  become: true
+  block:
+    - name: Install realtime privileges
+      ansible.builtin.package:
+        name: "{{ 'realtime-privileges' if is_arch else 'realtime-setup' }}"
+        state: present
+      when: is_arch or is_fedora
+
+    - name: Create realtime group on Ubuntu
+      ansible.builtin.group:
+        name: realtime
+        system: true
+      when: is_ubuntu
+
+    - name: Configure realtime limits on Ubuntu
+      ansible.builtin.copy:
+        dest: /etc/security/limits.d/99-realtime.conf
+        mode: "0644"
+        content: |
+          @realtime - rtprio 98
+          @realtime - memlock unlimited
+          @realtime - nice -11
+      when: is_ubuntu
+
+    - name: Add user to realtime group
+      ansible.builtin.user:
+        name: "{{ user }}"
+        groups: realtime
+        append: true
+
 - name: Install GrandOrgue
   community.general.flatpak:
     name: net.sourceforge.GrandOrgue
@@ -6,7 +47,4 @@
     state: present
   become: true
   when: is_linux
-# Note - I couldn't get realtime to work with flatpak.
-# sudo pacman -S --noconfirm --needed realtime-privileges
-# sudo usermod -aG realtime $USER
 # TODO add carla stuff?
