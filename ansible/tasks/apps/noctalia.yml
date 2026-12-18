@@ -84,11 +84,25 @@
 
 - name: Configure Noctalia
   block:
-    - name: Create config directory
+    - name: Create config and plugin directories
       ansible.builtin.file:
-        path: "{{ home }}/.config/noctalia"
+        path: "{{ home }}/{{ item }}"
         state: directory
         mode: "0755"
+      loop:
+        - .config/noctalia
+        - .local/share/noctalia/plugins
+
+    - name: Clone quota widget
+      ansible.builtin.git:
+        repo: https://github.com/dommcdev/noctalia-quota.git
+        dest: "{{ home }}/dev/projects/noctalia-quota"
+
+    - name: Link quota widget
+      ansible.builtin.file:
+        src: "{{ home }}/dev/projects/noctalia-quota/quota"
+        dest: "{{ home }}/.local/share/noctalia/plugins/quota"
+        state: link
 
     - name: Link config
       ansible.builtin.file:
@@ -96,7 +110,5 @@
         dest: "{{ home }}/.config/noctalia/noctalia-config.toml"
         state: link
         force: true
-# To restart noctalia...
-
 # TODO Add Debian and Fedora support
 # TODO Set fractional scaling per-device?

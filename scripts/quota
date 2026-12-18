@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# dommcdev/dotfiles:scripts/quota is the source of truth.
+# If you edit this script in either repo, sync the other copy (dommcdev/noctalia-quota:quota/quota).
 """Show Antigravity / Claude / Codex quota (5h + weekly) with reset-progress bars.
 
 Only uses each vendor's official CLI:
@@ -269,11 +271,15 @@ def render(name, result):
 def main():
     want = set(a.lower() for a in sys.argv[1:])
     if want & {"-h", "--help"}:
-        print("usage: quota [--agy] [agy|claude|codex ...]")
+        print("usage: quota [--json] [--agy] [agy|claude|codex ...]")
+        print("  --json  Output usage percentages, window seconds and Unix reset times")
         print("  --agy  Include Antigravity's Claude/GPT quotas")
         return
     show_claude_gpt = "--agy" in want
     want.discard("--agy")
+    as_json = "--json" in want
+    want.discard("--json")
+    providers = []
     chosen = [p for p in PROVIDERS if (not want or p[1] in want) and shutil.which(p[1])]
     with ThreadPoolExecutor(len(chosen) or 1) as pool:
         futures = [(name, pool.submit(fn, show_claude_gpt) if key == "agy" else pool.submit(fn))
@@ -283,9 +289,19 @@ def main():
                 result = fut.result()
             except Exception as e:  # noqa: BLE001
                 result = e
+            if as_json:
+                rows = [] if isinstance(result, Exception) else result
+                providers.append({"name": name, "rows": [
+                    {**r, "window": int(r["window"].total_seconds()),
+                     "reset": int(r["reset"].timestamp()) if r["reset"] else None}
+                    for r in rows
+                ]})
+                continue
             if i:
                 print()
             render(name, result)
+    if as_json:
+        print(json.dumps(providers))
 
 
 if __name__ == "__main__":

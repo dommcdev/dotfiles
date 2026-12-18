@@ -11,6 +11,8 @@ order = [ "default" ]
         "tray",
         "battery",
         "right_spacer",
+        "quota",
+        "right_spacer",
         "network",
         "right_spacer",
         "bluetooth",
@@ -329,7 +331,7 @@ browser_placement = "floating"
 browser_position = "center"
 
 [plugins]
-enabled = [ "noctalia/bongocat", "noctalia/wallhaven", "noctalia/screen_recorder", "oldirtty/color_picker" ]
+enabled = [ "noctalia/bongocat", "noctalia/wallhaven", "noctalia/screen_recorder", "oldirtty/color_picker", "dominic/quota" ]
 
 [shell]
 avatar_path = "/home/dominic/Downloads/Shared/Images/Profile.png"
@@ -452,6 +454,9 @@ type = "noctalia/notes:notes"
 
 [widget.privacy]
 hide_inactive = true
+
+[widget.quota]
+type = "dominic/quota:quota"
 
 [widget.ram]
 show_label = false
