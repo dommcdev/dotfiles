@@ -7,25 +7,12 @@
       become: true
       when: is_arch
 
-    - name: Download Zed installer on Debian and Red Hat
-      ansible.builtin.get_url:
-        url: https://zed.dev/install.sh
-        dest: /tmp/zed-install.sh
-        mode: "0755"
-      when: is_ubuntu or is_fedora
-
-    - name: Install Zed on Debian and Red Hat
-      ansible.builtin.command:
-        cmd: /tmp/zed-install.sh
-        creates: "{{ home }}/.local/bin/zed"
-      when: is_ubuntu or is_fedora
-
-    - name: Install Zed on macOS
+    - name: Install Zed with Homebrew
       community.general.homebrew_cask:
         name: zed
         state: present
         update_homebrew: false
-      when: is_macos
+      when: is_ubuntu or is_fedora or is_macos
 
 - name: Configure Zed
   block:

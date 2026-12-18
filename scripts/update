@@ -44,7 +44,7 @@ fi
 if command -v brew &>/dev/null; then
   print_section "Updating Homebrew packages"
   brew update
-  brew upgrade -y
+  brew upgrade -y --greedy-auto-updates
   brew cleanup
 fi
 

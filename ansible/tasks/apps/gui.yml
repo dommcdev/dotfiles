@@ -1,12 +1,11 @@
-# Arch packages missing elsewhere:
-# - Ubuntu: decibels, papers, showtime, resources, bluetui, wiremix
-# - Fedora: resources, bluetui, wiremix
-# - macOS: everything except onlyoffice and discord (casks below); feishin has no cask
-# discord and feishin come from Flathub on Ubuntu/Fedora; obsidian too
 - name: Install native GUI packages
   vars:
     pkgs:
       Archlinux:
+        - amberol
+        - obs-studio
+        - remmina
+        - freerdp
         - audacity
         - decibels
         - papers
@@ -24,21 +23,26 @@
         - discord
         - feishin
       Debian:
-        - audacity
+        - amberol
+        - obs-studio
+        - remmina
+        - remmina-plugin-rdp
+        - freerdp-x11
         - loupe
         - libreoffice
-        - kdenlive
         - kid3
         - gnome-disk-utility
         - evince
       RedHat:
-        - audacity
+        - obs-studio
+        - remmina
+        - remmina-plugins-rdp
+        - freerdp
         - decibels
         - papers
         - loupe
         - showtime
         - libreoffice
-        - kdenlive
         - kid3
         - gnome-disk-utility
         - evince
@@ -53,15 +57,14 @@
     common_pkgs:
       - org.nickvision.tubeconverter
       - com.github.PintaProject.Pinta
-      - org.onlyoffice.desktopeditors
     pkgs:
-      Archlinux: []
+      Archlinux:
+        - org.onlyoffice.desktopeditors
       Debian:
-        - md.obsidian.Obsidian
         - com.discordapp.Discord
         - org.jeffvli.feishin
       RedHat:
-        - md.obsidian.Obsidian
+        - io.bassi.Amberol
         - com.discordapp.Discord
         - org.jeffvli.feishin
   community.general.flatpak:
@@ -70,15 +73,25 @@
     method: system
     state: present
   become: true
-  when:
-    - is_linux
-    - ansible_facts['os_family'] in pkgs
+  when: ansible_facts['os_family'] in pkgs
+
+- name: Install GUI casks on Ubuntu and Fedora
+  community.general.homebrew_cask:
+    name:
+      - audacity
+      - kdenlive
+      - obsidian
+      - onlyoffice
+    state: present
+    update_homebrew: false
+  when: is_ubuntu or is_fedora
 
 - name: Install GUI casks on macOS
   community.general.homebrew_cask:
     name:
       - onlyoffice
       - discord
+      - obs
     state: present
     update_homebrew: false
   when: is_macos

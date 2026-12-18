@@ -93,7 +93,8 @@
 
           [Service]
           Type=oneshot
-          ExecStart={{ root }}/scripts/update
+          # zsh loads zshenv, which sets up PATH (Linuxbrew etc.)
+          ExecStart=/usr/bin/zsh -c {{ root }}/scripts/update
 
     - name: Schedule desktop updates at 3 AM
       ansible.builtin.copy:
