@@ -1,0 +1,175 @@
+# One-time setup of my own account on srv2, the family's computer, after a fresh Mint 27 install.
+# Kept out of inventory.yml so that a plain `./install` never touches it.
+#
+# 1. Create matthew in the Mint installer, with srv2 as the hostname.
+# 2. Install Tailscale on it and run `sudo tailscale up --ssh`.
+# 3. Allow SSH as dominic on srv2 in the Tailscale access controls.
+# 4. Run from ansible/ (-K asks for matthew's sudo password):
+#   ansible-playbook -i inventory.yml -i srv2, srv2.yml -K
+
+- name: Create my account
+  hosts: srv2
+  remote_user: matthew
+  become: true
+
+  vars_prompt:
+    - name: dominic_password
+      prompt: New password for dominic on srv2
+      private: true
+      confirm: true
+
+  tasks:
+    - name: Install native packages
+      ansible.builtin.apt:
+        name:
+          - build-essential
+          - curl
+          - ffmpeg
+          - file
+          - ghostty
+          - git
+          - poppler-utils
+          - procps
+          - qalc
+          - tmux
+          - zsh
+        update_cache: true
+
+    - name: Create dominic
+      ansible.builtin.user:
+        name: dominic
+        password: "{{ dominic_password | password_hash('sha512') }}"
+        update_password: on_create
+        shell: /usr/bin/zsh
+        groups: sudo
+        append: true
+
+    - name: Create Homebrew prefix
+      ansible.builtin.file:
+        path: /home/linuxbrew/.linuxbrew
+        state: directory
+        owner: dominic
+        group: dominic
+        mode: "0755"
+
+    - name: Use my password for sudo from here on
+      ansible.builtin.set_fact:
+        ansible_become_password: "{{ dominic_password }}"
+      no_log: true
+
+- name: Set up my account
+  hosts: srv2
+  remote_user: dominic
+
+  environment:
+    PATH: /home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+
+  tasks:
+    - name: Clone dotfiles
+      ansible.builtin.git:
+        repo: https://github.com/dommcdev/dotfiles.git
+        dest: "{{ root }}"
+        version: main
+
+    - name: Install Homebrew
+      ansible.builtin.shell: /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+      args:
+        creates: /home/linuxbrew/.linuxbrew/bin/brew
+      environment:
+        NONINTERACTIVE: "1"
+
+    - name: Install CLI tools
+      community.general.homebrew:
+        name:
+          - bat
+          - btop
+          - dust
+          - eza
+          - fastfetch
+          - fd
+          - fzf
+          - git-delta
+          - jq
+          - lazygit
+          - opencode
+          - ouch
+          - ripgrep
+          - starship
+          - tealdeer
+          - trash-cli
+          - uv
+          - yazi
+          - yt-dlp
+          - zoxide
+        state: present
+        update_homebrew: false
+
+    - name: Install Nerd Font
+      community.general.homebrew_cask:
+        name: font-jetbrains-mono-nerd-font
+        state: present
+        update_homebrew: false
+
+    - name: Zsh
+      ansible.builtin.import_tasks: tasks/apps/zsh.yml
+    - name: Git
+      ansible.builtin.import_tasks: tasks/apps/git.yml
+    - name: Nvim
+      ansible.builtin.import_tasks: tasks/apps/nvim.yml
+    - name: Script links
+      ansible.builtin.import_tasks: tasks/apps/scripts.yml
+
+    - name: Create config directories
+      ansible.builtin.file:
+        path: "{{ home }}/.config/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - fastfetch
+        - ghostty
+        - opencode
+        - qalculate
+        - tmux
+        - yazi
+
+    # opencode.json is skipped since its plugin and MCP server only exist on my own machines
+    - name: Link configs
+      ansible.builtin.file:
+        src: "{{ root }}/{{ item.src }}"
+        dest: "{{ home }}/.config/{{ item.dest }}"
+        state: link
+      loop:
+        - { src: ghostty/config, dest: ghostty/config }
+        - { src: opencode/cli.json, dest: opencode/cli.json }
+        - { src: tui/bat, dest: bat }
+        - { src: tui/btop, dest: btop }
+        - { src: tui/fastfetch/config.jsonc, dest: fastfetch/config.jsonc }
+        - { src: tui/fastfetch/full.jsonc, dest: fastfetch/full.jsonc }
+        - { src: tui/qalc/qalc.cfg, dest: qalculate/qalc.cfg }
+        - { src: tui/starship/starship.toml, dest: starship.toml }
+        - { src: tui/tmux/tmux.conf, dest: tmux/tmux.conf }
+        - { src: tui/yazi/init.lua, dest: yazi/init.lua }
+        - { src: tui/yazi/keymap.toml, dest: yazi/keymap.toml }
+        - { src: tui/yazi/package.toml, dest: yazi/package.toml }
+        - { src: tui/yazi/theme.toml, dest: yazi/theme.toml }
+        - { src: tui/yazi/vfs.toml, dest: yazi/vfs.toml }
+        - { src: tui/yazi/yazi.toml, dest: yazi/yazi.toml }
+
+    - name: Install Yazi packages
+      ansible.builtin.command: ya pkg install --discard
+      changed_when: false
+
+    - name: Build bat cache
+      ansible.builtin.command: bat cache --build
+      changed_when: false
+
+    - name: GrandOrgue
+      ansible.builtin.import_tasks: tasks/apps/grandorgue.yml
+
+    # The organ, its config, and its launcher get restored to matthew's account
+    - name: Give matthew realtime audio too
+      ansible.builtin.user:
+        name: matthew
+        groups: realtime
+        append: true
+      become: true
