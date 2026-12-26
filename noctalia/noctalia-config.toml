@@ -108,8 +108,8 @@ widget_order = [ "desktop-widget-0000000000000002", "desktop-widget-000000000000
     cx = 480.0
     cy = 920.0
     output = "eDP-1"
-    placement_height = 1200.0
-    placement_width = 1920.0
+    placement_height = 0.0
+    placement_width = 0.0
     rotation = 0.0
     type = "audio_visualizer"
 
@@ -163,12 +163,10 @@ transition_duration = 200
 enabled = true
 schema_version = 2
 widget_order = [
-    "lockscreen-login-box@eDP-1",
     "lockscreen-login-box@DP-2",
     "lockscreen-widget-0000000000000001",
     "lockscreen-widget-0000000000000002",
-    "lockscreen-widget-0000000000000003",
-    "lockscreen-widget-0000000000000004"
+    "lockscreen-login-box@MEDIATEST"
 ]
 
     [lockscreen_widgets.grid]
@@ -339,7 +337,7 @@ layer = "overlay"
 keyboard_layout = false
 lock_keys = false
 media = false
-privacy = true
+privacy = false
 
 [plugin_settings."davemhammer/tailscale"]
 manager_placement = "attached"

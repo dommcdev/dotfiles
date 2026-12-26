@@ -54,10 +54,23 @@
   when: not is_headless
   register: ds4_udev
 
+- name: Allow hidraw access for 8BitDo controllers (needed for gyro/extra buttons in DInput mode)
+  ansible.builtin.copy:
+    dest: /etc/udev/rules.d/70-8bitdo.rules
+    content: |
+      # 2.4GHz dongle / wired
+      KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", MODE="0660", TAG+="uaccess"
+      # Bluetooth
+      KERNEL=="hidraw*", KERNELS=="*2DC8:*", MODE="0660", TAG+="uaccess"
+    mode: "0644"
+  become: true
+  when: not is_headless
+  register: eightbitdo_udev
+
 - name: Reload udev rules
   ansible.builtin.command: udevadm control --reload-rules
   become: true
-  when: ds4_udev is changed
+  when: ds4_udev is changed or eightbitdo_udev is changed
 
 - name: Configure Cockpit
   when: is_headless
