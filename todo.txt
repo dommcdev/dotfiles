@@ -4,3 +4,4 @@ New ymls: Retroarch, wakeonlan
 Add terminal-browser, agent-browser
 Track OpenCode desktop settings
 Add darkline to apps install
+curl install my projects

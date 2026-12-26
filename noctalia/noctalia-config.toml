@@ -360,7 +360,7 @@ browser_placement = "floating"
 browser_position = "center"
 
 [plugins]
-enabled = [ "noctalia/bongocat", "noctalia/wallhaven", "noctalia/screen_recorder", "oldirtty/color_picker" ]
+enabled = [ "noctalia/bongocat", "noctalia/wallhaven", "noctalia/screen_recorder", "oldirtty/color_picker", "dominic/quota" ]
 
 [shell]
 avatar_path = "/home/dominic/Downloads/Shared/Images/Profile.png"
