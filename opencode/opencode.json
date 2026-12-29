@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["/home/dominic/dev/projects/opencode-agy"],
+  "plugins": ["/home/dominic/dev/projects/opencode-agy", "/home/dominic/dev/dotfiles/opencode/notify-phone"],
   "formatter": true,
   "mcp": {
     "servers": {

@@ -10,19 +10,20 @@ usage() {
 Usage: notify [-t TITLE] [-p PRIORITY] [-u URL] MESSAGE
 
   -t TITLE      Notification title
-  -p PRIORITY   min, low, default, high or urgent
+  -p PRIORITY   min, low, default, high (default) or urgent
   -u URL        Open this URL when the notification is tapped
 USAGE
 }
 
 topic=$(sed -n 's/^ntfy_topic=//p' "$env_file")
 title="Agent"
+priority="high" # lower ones can arrive late when the phone is idle
 args=()
 
 while getopts "t:p:u:h" opt; do
   case "$opt" in
     t) title=$OPTARG ;;
-    p) args+=(-H "Priority: $OPTARG") ;;
+    p) priority=$OPTARG ;;
     u) args+=(-H "Click: $OPTARG") ;;
     h) usage; exit 0 ;;
     *) usage >&2; exit 1 ;;
@@ -41,5 +42,5 @@ if [[ -z $topic ]]; then
 fi
 
 curl -sS --fail-with-body --max-time 20 -o /dev/null \
-  -H "Title: $title" "${args[@]}" --data-raw "$1" "https://ntfy.sh/$topic"
+  -H "Title: $title" -H "Priority: $priority" "${args[@]}" --data-raw "$1" "https://ntfy.sh/$topic"
 echo "Sent"
