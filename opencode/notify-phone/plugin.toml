@@ -1,0 +1,6 @@
+id = "notify-phone"
+name = "Notify"
+version = "1.0.0"
+contract = "1.22"
+entry = "init.js"
+description = "Shows notify_phone messages as desktop notifications"
