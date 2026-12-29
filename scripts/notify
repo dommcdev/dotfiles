@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Send a push notification to my phone via ntfy.sh
+
+env_file="$HOME/dev/dotfiles/.env"
+
+usage() {
+  cat <<'USAGE'
+Usage: notify [-t TITLE] [-p PRIORITY] [-u URL] MESSAGE
+
+  -t TITLE      Notification title
+  -p PRIORITY   min, low, default, high or urgent
+  -u URL        Open this URL when the notification is tapped
+USAGE
+}
+
+topic=$(sed -n 's/^ntfy_topic=//p' "$env_file")
+title="Agent"
+args=()
+
+while getopts "t:p:u:h" opt; do
+  case "$opt" in
+    t) title=$OPTARG ;;
+    p) args+=(-H "Priority: $OPTARG") ;;
+    u) args+=(-H "Click: $OPTARG") ;;
+    h) usage; exit 0 ;;
+    *) usage >&2; exit 1 ;;
+  esac
+done
+shift $((OPTIND - 1))
+
+if [[ $# -ne 1 || -z $1 ]]; then
+  usage >&2
+  exit 1
+fi
+
+if [[ -z $topic ]]; then
+  echo "Error: missing ntfy_topic in $env_file" >&2
+  exit 1
+fi
+
+curl -sS --fail-with-body --max-time 20 -o /dev/null \
+  -H "Title: $title" "${args[@]}" --data-raw "$1" "https://ntfy.sh/$topic"
+echo "Sent"
