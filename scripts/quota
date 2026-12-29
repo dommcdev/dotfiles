@@ -10,6 +10,7 @@ Only uses each vendor's official CLI:
 """
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -72,7 +73,7 @@ def agy(show_claude_gpt=False):
 
 def parse_claude_reset(text):
     m = re.search(
-        r"resets\s+(?:(?P<mon>[A-Z][a-z]{2})\s+(?P<day>\d{1,2}),?\s+)?"
+        r"resets\s+(?:(?P<mon>[A-Z][a-z]{2})\s+(?P<day>\d{1,2})(?:,?\s+(?P<year>\d{4}))?,?\s+)?"
         r"(?P<h>\d{1,2})(?::(?P<m>\d{2}))?\s*(?P<ap>am|pm)"
         r"(?:\s*\((?P<tz>[^)]+)\))?",
         text,
@@ -87,7 +88,9 @@ def parse_claude_reset(text):
     if m["mon"]:
         month = datetime.strptime(m["mon"], "%b").month
         reset = local.replace(month=month, day=int(m["day"]), hour=hour, minute=minute, second=0, microsecond=0)
-        if reset < local - timedelta(days=1):  # e.g. Jan reset seen in Dec
+        if m["year"]:
+            reset = reset.replace(year=int(m["year"]))
+        elif reset < local - timedelta(days=1):  # e.g. Jan reset seen in Dec
             reset = reset.replace(year=reset.year + 1)
     else:
         reset = local.replace(hour=hour, minute=minute, second=0, microsecond=0)
@@ -97,7 +100,9 @@ def parse_claude_reset(text):
 
 
 def claude():
-    out = subprocess.run(["claude", "-p", "/usage"], capture_output=True, text=True, timeout=60)
+    # Arch's claude wrapper sets this to 1 unless it's explicitly empty, which stops /usage fetching limits.
+    env = {**os.environ, "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": ""}
+    out = subprocess.run(["claude", "-p", "/usage"], capture_output=True, text=True, timeout=60, env=env)
     if out.returncode != 0:
         raise RuntimeError((out.stderr or out.stdout).strip()[:200] or "claude failed")
     rows = []
