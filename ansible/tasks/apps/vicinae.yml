@@ -47,33 +47,10 @@
         force: true
       register: vicinae_settings
 
-- name: Configure Vicinae user service
+- name: Enable/restart Vicinae
+  ansible.builtin.systemd_service:
+    name: vicinae.service
+    enabled: true
+    state: "{{ 'restarted' if vicinae_settings.changed else 'started' }}"
+    scope: user
   when: is_linux
-  block:
-    - name: Create service override directory
-      ansible.builtin.file:
-        path: "{{ home }}/.config/systemd/user/vicinae.service.d"
-        state: directory
-        mode: "0755"
-
-    - name: Install service override
-      ansible.builtin.copy:
-        dest: "{{ home }}/.config/systemd/user/vicinae.service.d/override.conf"
-        mode: "0644"
-        content: |
-          [Unit]
-          # Give up after 5 failed starts (upstream retries every 60s forever)
-          StartLimitIntervalSec=10min
-          StartLimitBurst=5
-
-          [Service]
-          # The package's pacman hook restarts Vicinae even when logged out
-          ExecCondition=systemctl --user --quiet is-active graphical-session.target
-
-    - name: Enable/restart Vicinae
-      ansible.builtin.systemd_service:
-        name: vicinae.service
-        enabled: true
-        daemon_reload: true
-        state: "{{ 'restarted' if vicinae_settings.changed else 'started' }}"
-        scope: user
