@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # dommcdev/dotfiles:scripts/quota is the source of truth.
 # If you edit this script in either repo, sync the other copy (dommcdev/noctalia-quota:quota/quota).
-"""Show Antigravity / Claude / Codex quota (5h + weekly) with reset-progress bars.
+"""Show Antigravity / Claude / Codex / OpenCode Go quota with reset-progress bars.
 
-Only uses each vendor's official CLI:
+Only uses each vendor's official CLI (and OpenCode's usage API):
   agy usage --json
   claude -p /usage
   codex app-server  ->  account/rateLimits/read
+  opencode auth export  ->  https://opencode.ai/zen/go/v1/usage
 """
 
 import json
@@ -17,6 +18,8 @@ import subprocess
 import sys
 import textwrap
 import threading
+import urllib.error
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -169,7 +172,44 @@ def codex():
     return rows
 
 
-PROVIDERS = [("Antigravity", "agy", agy), ("Claude", "claude", claude), ("Codex", "codex", codex)]
+def opencode():
+    out = subprocess.run(["opencode", "auth", "export"], capture_output=True, text=True, timeout=30)
+    if out.returncode != 0:
+        raise RuntimeError(out.stderr.strip()[:200] or "opencode failed")
+    creds = {c["integrationID"]: c["value"] for c in json.loads(out.stdout) if c.get("active")}
+    cred = creds.get("opencode-go") or creds.get("opencode") or {}
+    token = cred.get("key") or cred.get("access")
+    if not token:
+        raise RuntimeError("not signed in (run `opencode auth login`)")
+    req = urllib.request.Request(
+        "https://opencode.ai/zen/go/v1/usage",
+        headers={"Authorization": f"Bearer {token}", "User-Agent": "quota/1"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as res:
+            usage = json.load(res)["usage"]
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            raise RuntimeError("login expired or no OpenCode Go subscription") from None
+        raise
+    rows = []
+    for key, label, window in (("rolling", "5h", SESSION), ("weekly", "Week", WEEK), ("monthly", "Month", None)):
+        w = usage.get(key)
+        if not w:
+            continue
+        reset = datetime.fromisoformat(w["resetsAt"].replace("Z", "+00:00")) if w.get("resetsAt") else None
+        if window is None:  # billing month: as long as the calendar month before the reset
+            window = timedelta(days=(reset.replace(day=1) - timedelta(days=1)).day if reset else 30)
+        rows.append(row(label, float(w["percent"]), window, reset))
+    return rows
+
+
+PROVIDERS = [
+    ("Antigravity", "agy", agy),
+    ("Claude", "claude", claude),
+    ("Codex", "codex", codex),
+    ("OpenCode Go", "opencode", opencode),
+]
 
 
 # --- rendering ---------------------------------------------------------------
@@ -188,7 +228,9 @@ def fmt_dur(td):
 def fmt_reset(reset, window):
     local = reset.astimezone()
     t = local.strftime("%-I:%M %p")
-    if window > timedelta(days=1) or local.date() != datetime.now().date():
+    if window > WEEK:
+        t = local.strftime("%b %-d ") + t
+    elif window > timedelta(days=1) or local.date() != datetime.now().date():
         t = local.strftime("%a ") + t
     return f"resets {t} (in {fmt_dur(reset - now())})"
 
@@ -276,7 +318,7 @@ def render(name, result):
 def main():
     want = set(a.lower() for a in sys.argv[1:])
     if want & {"-h", "--help"}:
-        print("usage: quota [--json] [--agy] [agy|claude|codex ...]")
+        print("usage: quota [--json] [--agy] [agy|claude|codex|opencode ...]")
         print("  --json  Output usage percentages, window seconds and Unix reset times")
         print("  --agy  Include Antigravity's Claude/GPT quotas")
         return
