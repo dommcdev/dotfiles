@@ -2,10 +2,10 @@
 # Kept out of inventory.yml so that a plain `./install` never touches it.
 #
 # 1. Create matthew in the Mint installer, with srv2 as the hostname.
-# 2. Install Tailscale on it and run `sudo tailscale up --ssh`.
-# 3. Allow SSH as dominic on srv2 in the Tailscale access controls.
-# 4. Run from ansible/ (-K asks for matthew's sudo password):
-#   ansible-playbook -i inventory.yml -i srv2, srv2.yml -K
+# 2. Run `sudo apt install openssh-server` on it.
+# 3. Add a single-use tailscale_auth_key to .env.
+# 4. Run from ansible/ (-k and -K ask for matthew's SSH and sudo passwords):
+#   ansible-playbook -i inventory.yml -i srv2, srv2.yml -e ansible_host=<LAN IP> -kK
 
 - name: Create my account
   hosts: srv2
@@ -26,6 +26,7 @@
           - curl
           - ffmpeg
           - file
+          - flatpak
           - ghostty
           - git
           - poppler-utils
@@ -34,6 +35,13 @@
           - tmux
           - zsh
         update_cache: true
+
+    - name: Add Flathub remote for all users
+      community.general.flatpak_remote:
+        name: flathub
+        flatpakrepo_url: https://flathub.org/repo/flathub.flatpakrepo
+        method: system
+        state: present
 
     - name: Create dominic
       ansible.builtin.user:
@@ -52,8 +60,18 @@
         group: dominic
         mode: "0755"
 
-    - name: Use my password for sudo from here on
+    # Homebrew only supports one owner per prefix, so matthew runs it as dominic
+    - name: Set up Homebrew for matthew (includes opencode)
+      ansible.builtin.blockinfile:
+        path: /home/matthew/.bashrc
+        marker: "# {mark} HOMEBREW"
+        block: |
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv bash)"
+          brew() { (cd / && sudo -Hu dominic /home/linuxbrew/.linuxbrew/bin/brew "$@"); }
+
+    - name: Use my password from here on
       ansible.builtin.set_fact:
+        ansible_password: "{{ dominic_password }}"
         ansible_become_password: "{{ dominic_password }}"
       no_log: true
 
@@ -64,7 +82,16 @@
   environment:
     PATH: /home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 
+  vars:
+    ts_auth_key: >-
+      {{ lookup('ansible.builtin.ini', 'tailscale_auth_key',
+        type='properties', file=playbook_dir ~ '/../.env',
+        default='', interpolation=false) }}
+
   tasks:
+    - name: Tailscale
+      ansible.builtin.import_tasks: tasks/apps/tailscale.yml
+
     - name: Clone dotfiles
       ansible.builtin.git:
         repo: https://github.com/dommcdev/dotfiles.git
