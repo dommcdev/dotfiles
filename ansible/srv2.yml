@@ -221,3 +221,18 @@
         - { key: terminal, value: "['<Super>Return', '<Primary><Alt>t']" }
         - { key: www, value: "['<Super>b', 'XF86WWW']" }
         - { key: home, value: "['<Super>f', '<Super>e', 'XF86Explorer']" }
+
+    # nofail lets it boot even if a drive dies
+    - name: Mount data drives
+      ansible.posix.mount:
+        path: "{{ item.path }}"
+        src: "UUID={{ item.uuid }}"
+        fstype: ext4
+        opts: defaults,nofail
+        passno: "2"
+        state: mounted
+        backup: true
+      loop:
+        - { path: /mnt/storage, uuid: 05a52cca-5d53-410a-8119-fa0c9770b0c6 }
+        - { path: /mnt/backups, uuid: 99c9a737-8942-40b3-aaf2-a8838d72c6c2 }
+      become: true
