@@ -214,6 +214,13 @@
         - { key: exec, value: ghostty }
         - { key: exec-arg, value: -e }
 
+    # Keeps Ghostty running in the background so windows open instantly
+    - name: Enable Ghostty user service
+      ansible.builtin.systemd_service:
+        name: app-com.mitchellh.ghostty.service
+        enabled: true
+        scope: user
+
     - name: Set my terminal, browser, and file manager shortcuts
       ansible.builtin.command: gsettings set org.cinnamon.desktop.keybindings.media-keys {{ item.key }} "{{ item.value }}"
       changed_when: false
