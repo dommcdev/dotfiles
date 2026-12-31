@@ -222,6 +222,17 @@
         - { key: www, value: "['<Super>b', 'XF86WWW']" }
         - { key: home, value: "['<Super>f', '<Super>e', 'XF86Explorer']" }
 
+    - name: Set Chrome as my browser
+      ansible.builtin.command: xdg-settings set default-web-browser google-chrome.desktop
+      changed_when: false
+
+    # The parts of my keyd config that XKB can do: caps as ctrl, alt and super swapped, both shifts for caps lock
+    - name: Set my keyboard options
+      ansible.builtin.command: >-
+        gsettings set org.cinnamon.desktop.input-sources xkb-options
+        "['terminate:ctrl_alt_bksp', 'ctrl:nocaps', 'altwin:swap_alt_win', 'shift:both_capslock']"
+      changed_when: false
+
     # nofail lets it boot even if a drive dies
     - name: Mount data drives
       ansible.posix.mount:
