@@ -97,6 +97,21 @@
     - name: Tailscale
       ansible.builtin.import_tasks: tasks/apps/tailscale.yml
 
+    # See docs/tailscale-subnet-router.txt. Routes also need approval in the admin console
+    - name: Enable IP forwarding
+      ansible.posix.sysctl:
+        name: "{{ item }}"
+        value: "1"
+        sysctl_file: /etc/sysctl.d/99-tailscale.conf
+      loop:
+        - net.ipv4.ip_forward
+        - net.ipv6.conf.all.forwarding
+      become: true
+
+    - name: Advertise subnet and exit node
+      ansible.builtin.command: tailscale set --advertise-routes=192.168.1.0/24 --advertise-exit-node
+      changed_when: false
+
     - name: Clone dotfiles
       ansible.builtin.git:
         repo: https://github.com/dommcdev/dotfiles.git
