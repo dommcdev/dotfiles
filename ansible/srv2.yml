@@ -36,6 +36,11 @@
           - zsh
         update_cache: true
 
+    # The package adds Google's apt repo, so it updates with everything else
+    - name: Install Chrome
+      ansible.builtin.apt:
+        deb: https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+
     - name: Add Flathub remote for all users
       community.general.flatpak_remote:
         name: flathub
@@ -200,3 +205,19 @@
         groups: realtime
         append: true
       become: true
+
+    # Cinnamon settings only affect my account, unlike keyd, which remaps keys for everyone
+    - name: Set Ghostty as my terminal
+      ansible.builtin.command: gsettings set org.cinnamon.desktop.default-applications.terminal {{ item.key }} {{ item.value }}
+      changed_when: false
+      loop:
+        - { key: exec, value: ghostty }
+        - { key: exec-arg, value: -e }
+
+    - name: Set my terminal, browser, and file manager shortcuts
+      ansible.builtin.command: gsettings set org.cinnamon.desktop.keybindings.media-keys {{ item.key }} "{{ item.value }}"
+      changed_when: false
+      loop:
+        - { key: terminal, value: "['<Super>Return', '<Primary><Alt>t']" }
+        - { key: www, value: "['<Super>b', 'XF86WWW']" }
+        - { key: home, value: "['<Super>f', '<Super>e', 'XF86Explorer']" }
