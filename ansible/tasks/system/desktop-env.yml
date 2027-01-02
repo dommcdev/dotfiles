@@ -126,6 +126,30 @@
             - pulseaudio-libs
             - wireplumber
 
+- name: Configure camera
+  block:
+    - name: Install libcamera packages
+      ansible.builtin.package:
+        name: "{{ pkgs[ansible_facts['os_family']] }}"
+        state: present
+      become: true
+      when: ansible_facts['os_family'] in pkgs
+      vars:
+        pkgs:
+          Archlinux:
+            - libcamera
+            - libcamera-tools
+            - pipewire-libcamera
+          Debian:
+            - libcamera-ipa
+            - libcamera-tools
+            - libspa-0.2-libcamera
+          RedHat:
+            - libcamera
+            - libcamera-ipa
+            - libcamera-tools
+            - pipewire-plugin-libcamera
+
 - name: Configure Bluetooth
   block:
     - name: Install Bluetooth packages

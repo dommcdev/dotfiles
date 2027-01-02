@@ -1,27 +1,11 @@
-### Kernel module
+### ThinkPad X9 camera (IMX471)
 
-Install imx471-dkms-git from the aur
+Works out of the box on kernel 7.3+ with the libcamera packages from Ansible. Test with `cam -l` or `qcam`.
 
-Verify with lsmod | grep imx471
+libcamera doesn't ship a tuning file for this sensor yet, so install this one to fix the green tint:
 
-### Userspace
-
-Install libcamera and pipewire-libcamera
-
-Verify with qcam
-
-### Applications
-
-mkdir -p ~/.config/wireplumber/wireplumber.conf.d
-touch ~/.config/wireplumber/wireplumber.conf.d/10-libcamera.conf
-
-and paste
-
-wireplumber.profiles = {
-  main = {
-    monitor.libcamera = required
-  }
-}
-
-Reboot.
-Chrome when launched with --enable-features=WebRtcPipeWireCamera should work.
+```sh
+curl -fLo /tmp/imx471.yaml https://raw.githubusercontent.com/BenBJD/imx471-dkms/03f2087/imx471.yaml
+sudo install -m644 /tmp/imx471.yaml /usr/share/libcamera/ipa/simple/
+systemctl --user restart wireplumber
+```
